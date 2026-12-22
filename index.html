@@ -1,0 +1,411 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#050505">
+<title>Pypok Photo</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#050505;color:#fff;
+ font-family:Arial,sans-serif;
+ overflow-x:hidden;
+}
+header{
+ height:75px;padding:0 20px;
+ display:flex;align-items:center;
+ justify-content:space-between;
+}
+.logo{font-size:23px;font-weight:750}
+.logo span{color:#777;font-weight:400}
+.head-actions{display:flex;gap:12px}
+.circle-btn{
+ width:43px;height:43px;border-radius:50%;
+ border:1px solid #292929;
+ background:#111;color:white;font-size:19px;
+}
+.camera{
+ position:relative;margin:0 5px;
+ height:61vh;min-height:350px;
+ border-radius:27px;overflow:hidden;
+ background:#171717;
+}
+#video{
+ width:100%;height:100%;
+ object-fit:cover;
+ transition:transform .2s ease;
+}
+.grid{
+ position:absolute;inset:0;pointer-events:none;
+ background:
+ linear-gradient(to right,transparent 33.2%,#ffffff50 33.3%,transparent 33.5%,transparent 66.5%,#ffffff50 66.6%,transparent 66.8%),
+ linear-gradient(to bottom,transparent 33.2%,#ffffff50 33.3%,transparent 33.5%,transparent 66.5%,#ffffff50 66.6%,transparent 66.8%);
+}
+.focus{
+ position:absolute;left:50%;top:50%;
+ width:100px;height:100px;
+ transform:translate(-50%,-50%);
+ border:2px solid #ffffff88;border-radius:20px;
+}
+.focus:after{
+ content:"+";position:absolute;
+ left:50%;top:50%;transform:translate(-50%,-50%);
+ font-size:30px;color:white;
+}
+.top-camera{
+ position:absolute;top:15px;left:15px;right:15px;
+ display:flex;justify-content:space-between;
+}
+.pill{
+ padding:12px 16px;border-radius:30px;
+ background:#080808bb;border:1px solid #ffffff25;
+ color:white;font-size:14px;
+}
+.zoom-box{
+ margin:0 25px;padding:17px 5px 12px;
+}
+.zoom-info{
+ display:flex;justify-content:space-between;
+ color:#aaa;font-size:12px;
+}
+.zoom-box input{width:100%;accent-color:white}
+.zoom-list{
+ display:flex;justify-content:space-between;
+ margin-top:9px;
+}
+.zoom-list button{
+ border:0;background:transparent;
+ color:#aaa;padding:8px;font-size:13px;
+}
+.zoom-list button.active{color:white;font-weight:bold}
+.modes{
+ display:flex;justify-content:center;
+ gap:0;margin:8px auto 22px;
+ background:#151515;border:1px solid #292929;
+ border-radius:40px;padding:5px;width:85%;
+}
+.modes button{
+ flex:1;border:0;background:transparent;
+ color:#777;padding:14px 5px;
+ border-radius:30px;font-size:12px;
+}
+.modes button.active{
+ background:#292929;color:white;
+}
+.controls{
+ display:flex;align-items:center;
+ justify-content:space-around;
+ padding:5px 20px 25px;
+}
+.shutter{
+ width:83px;height:83px;border-radius:50%;
+ background:#fff;border:5px solid #888;
+ outline:2px solid white;outline-offset:3px;
+}
+.shutter.recording{background:#e34c4c}
+.side-control{
+ width:55px;height:55px;
+ border:1px solid #333;border-radius:50%;
+ background:#111;color:white;font-size:23px;
+}
+nav{
+ position:fixed;bottom:0;left:0;right:0;
+ height:90px;padding-bottom:10px;
+ background:#101010;border:1px solid #222;
+ border-radius:30px 30px 0 0;
+ display:flex;justify-content:space-evenly;
+ align-items:center;z-index:5;
+}
+nav button{
+ background:transparent;border:0;
+ color:#777;font-size:13px;padding:12px 25px;
+}
+nav button.active{color:white;border-bottom:2px solid white}
+.page{display:none;padding:22px}
+.page.active{display:block}
+h1{font-size:27px;font-weight:600}
+.description{font-size:13px;color:#888;line-height:1.6}
+.ai-card{
+ background:#151515;border:1px solid #292929;
+ border-radius:20px;padding:17px;margin-top:22px;
+}
+.preview{
+ height:260px;background:#202020;
+ border-radius:13px;overflow:hidden;
+ display:flex;align-items:center;justify-content:center;
+ color:#777;font-size:12px;margin:15px 0;
+}
+.preview img{width:100%;height:100%;object-fit:contain}
+.action{
+ width:100%;padding:16px;border:0;
+ border-radius:12px;background:white;
+ color:black;font-weight:700;margin-top:12px;
+}
+.secondary{
+ padding:12px;background:#222;
+ border:1px solid #333;color:white;
+ border-radius:10px;
+}
+#file{display:none}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">Pypok <span>Photo</span></div>
+ <div class="head-actions">
+  <button class="circle-btn" onclick="toggleGrid()">▦</button>
+  <button class="circle-btn" onclick="switchCamera()">↻</button>
+  <button class="circle-btn" onclick="showPage('settings')">⚙</button>
+ </div>
+</header>
+
+<main id="cameraPage" class="page active" style="padding:0">
+ <div class="camera">
+  <video id="video" autoplay playsinline muted></video>
+  <div class="grid" id="grid"></div>
+  <div class="focus"></div>
+  <div class="top-camera">
+   <span class="pill" id="status">1.0×</span>
+   <button class="pill" onclick="toggleFlash()">FLASH</button>
+  </div>
+ </div>
+
+ <div class="zoom-box">
+  <div class="zoom-info">
+   <span>ZOOM</span>
+   <span id="zoomValue">1.0×</span>
+  </div>
+  <input id="zoom" type="range"
+   min="1" max="100" step="0.1" value="1">
+  <div class="zoom-list">
+   <button data-zoom="0.5">0.5×</button>
+   <button data-zoom="1" class="active">1×</button>
+   <button data-zoom="2">2×</button>
+   <button data-zoom="3">3×</button>
+   <button data-zoom="5">5×</button>
+   <button data-zoom="10">10×</button>
+   <button data-zoom="100">100×</button>
+  </div>
+ </div>
+
+ <div class="modes">
+  <button class="active" data-mode="photo">ФОТО</button>
+  <button data-mode="video">ВИДЕО</button>
+  <button data-mode="circle">КРУЖОК</button>
+ </div>
+
+ <div class="controls">
+  <button class="side-control" onclick="document.getElementById('file').click()">▢</button>
+  <button class="shutter" id="shutter"></button>
+  <button class="side-control" onclick="switchCamera()">⟳</button>
+ </div>
+ <input id="file" type="file" accept="image/*">
+</main>
+
+<section id="aiPage" class="page">
+ <h1>AI Studio</h1>
+ <p class="description">
+  Интеллектуальная обработка фотографий.
+  Улучшай освещение, цвета и контраст.
+ </p>
+
+ <div class="ai-card">
+  <div class="preview" id="preview">
+   ИЗОБРАЖЕНИЕ НЕ ВЫБРАНО
+  </div>
+  <input id="aiFile" type="file" accept="image/*">
+  <button class="action" onclick="enhance()">УЛУЧШИТЬ ФОТО</button>
+  <p class="description">
+   Сейчас доступна базовая обработка изображения.
+   Для настоящего AI понадобится подключение нейросети.
+  </p>
+ </div>
+</section>
+
+<section id="settingsPage" class="page">
+ <h1>Настройки</h1>
+ <div class="ai-card">
+  <p>Качество камеры</p>
+  <p class="description">Максимальное разрешение, доступное устройству.</p>
+  <p>Интерфейс</p>
+  <p class="description">Тёмная тема Pypok Photo.</p>
+ </div>
+</section>
+
+<nav>
+ <button class="active" data-page="cameraPage">КАМЕРА</button>
+ <button data-page="aiPage">AI STUDIO</button>
+</nav>
+
+<canvas id="canvas" hidden></canvas>
+
+<script>
+const video=document.getElementById('video');
+const canvas=document.getElementById('canvas');
+let stream=null;
+let facing='environment';
+let mode='photo';
+let zoom=1;
+let recorder=null;
+let chunks=[];
+let recording=false;
+let flash=false;
+
+async function startCamera(){
+ try{
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+
+  stream=await navigator.mediaDevices.getUserMedia({
+   video:{
+    facingMode:{ideal:facing},
+    width:{ideal:1920},
+    height:{ideal:1080}
+   },
+   audio:mode!=='photo'
+  });
+
+  video.srcObject=stream;
+  video.style.transform=`scale(${zoom})`;
+ }catch(e){
+  alert('Разреши доступ к камере.');
+ }
+}
+
+function switchCamera(){
+ facing=facing==='environment'?'user':'environment';
+ startCamera();
+}
+
+function setZoom(v){
+ zoom=Number(v);
+ document.getElementById('zoom').value=zoom;
+ document.getElementById('zoomValue').textContent=zoom.toFixed(1)+'×';
+ document.getElementById('status').textContent=zoom.toFixed(1)+'×';
+ video.style.transform=`scale(${zoom})`;
+
+ document.querySelectorAll('[data-zoom]').forEach(b=>{
+  b.classList.toggle('active',Number(b.dataset.zoom)===zoom);
+ });
+}
+
+document.getElementById('zoom').oninput=e=>setZoom(e.target.value);
+
+document.querySelectorAll('[data-zoom]').forEach(b=>{
+ b.onclick=()=>setZoom(b.dataset.zoom);
+});
+
+document.querySelectorAll('[data-mode]').forEach(b=>{
+ b.onclick=()=>{
+  mode=b.dataset.mode;
+  document.querySelectorAll('[data-mode]').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  if(stream)startCamera();
+ };
+});
+
+function capture(){
+ if(!stream){startCamera();return;}
+
+ if(mode==='photo'){
+  const w=video.videoWidth,h=video.videoHeight;
+  const c=canvas;
+  c.width=w;c.height=h;
+  const ctx=c.getContext('2d');
+
+  const cropW=w/zoom,cropH=h/zoom;
+  ctx.drawImage(video,(w-cropW)/2,(h-cropH)/2,cropW,cropH,0,0,w,h);
+
+  c.toBlob(blob=>save(blob,'Pypok-Photo.jpg'),'image/jpeg',.95);
+  return;
+ }
+
+ if(!recording){
+  chunks=[];
+  try{
+   recorder=new MediaRecorder(stream);
+   recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+   recorder.onstop=()=>{
+    save(new Blob(chunks,{type:recorder.mimeType}),mode==='circle'?'Pypok-Circle.webm':'Pypok-Video.webm');
+   };
+   recorder.start();
+   recording=true;
+   document.getElementById('shutter').classList.add('recording');
+  }catch(e){alert('Запись не поддерживается браузером');}
+ }else{
+  recorder.stop();
+  recording=false;
+  document.getElementById('shutter').classList.remove('recording');
+ }
+}
+
+document.getElementById('shutter').onclick=capture;
+
+function save(blob,name){
+ const a=document.createElement('a');
+ const url=URL.createObjectURL(blob);
+ a.href=url;a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),3000);
+}
+
+function toggleFlash(){
+ flash=!flash;
+ const track=stream?.getVideoTracks()[0];
+ const caps=track?.getCapabilities?.();
+ if(caps?.torch){
+  track.applyConstraints({advanced:[{torch:flash}]});
+ }
+}
+
+function toggleGrid(){
+ const grid=document.getElementById('grid');
+ grid.style.display=grid.style.display==='none'?'block':'none';
+}
+
+document.querySelectorAll('[data-page]').forEach(b=>{
+ b.onclick=()=>showPage(b.dataset.page);
+});
+
+function showPage(id){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ document.querySelectorAll('[data-page]').forEach(b=>{
+  b.classList.toggle('active',b.dataset.page===id);
+ });
+}
+
+document.getElementById('aiFile').onchange=e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+ const img=new Image();
+ img.onload=()=>{
+  document.getElementById('preview').innerHTML='';
+  document.getElementById('preview').append(img);
+ };
+ img.src=URL.createObjectURL(file);
+};
+
+function enhance(){
+ const file=document.getElementById('aiFile').files[0];
+ if(!file){alert('Сначала выбери фотографию');return;}
+
+ const img=new Image();
+ img.onload=()=>{
+  canvas.width=img.width;
+  canvas.height=img.height;
+  const ctx=canvas.getContext('2d');
+  ctx.filter='brightness(1.07) contrast(1.12) saturate(1.12)';
+  ctx.drawImage(img,0,0);
+  canvas.toBlob(blob=>save(blob,'Pypok-AI.jpg'),'image/jpeg',.96);
+ };
+ img.src=URL.createObjectURL(file);
+}
+
+startCamera();
+</script>
+</body>
+</html>
